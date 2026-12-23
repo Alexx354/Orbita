@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070812">
+<meta name="description" content="Explora los ocho planetas del sistema solar, compara sus tamaños y pon a prueba lo que aprendiste.">
+<title>Órbita · El sistema solar</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--lila:#c5b2ff;--line:#ffffff24;--pale:#c1c3d1;--dark:#070810}
+body{margin:0;background:var(--dark);font:16px/1.5 "Avenir Next","Segoe UI",Arial,sans-serif;color:#faf9ff}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:0;padding:0}
+button,select,a{touch-action:manipulation}
+button{transition:color .2s,background-color .2s,transform .25s}
+button:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--lila);outline-offset:5px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+a{color:var(--lila);text-underline-offset:4px}
+h1,h2,h3,p,dl,dd{margin:0}
+#cielo{position:fixed;width:100%;height:100%;inset:0;pointer-events:none;z-index:-1}
+#app{max-width:1840px;margin:auto;min-height:100svh;display:flex;flex-direction:column;padding:0 clamp(24px,6vw,124px)}
+header,nav,.marca,.pill,.eyebrow,.cta,.fila{display:flex;align-items:center}
+header{min-height:clamp(78px,10.8vh,110px);justify-content:space-between;border-bottom:1px solid var(--line);position:relative;z-index:1}
+.marca{gap:11px;font-size:1.35rem;font-weight:700;letter-spacing:.17em}
+.marca svg{width:42px;color:var(--lila);stroke-width:2.4}
+nav{height:100%;gap:clamp(22px,3.1vw,54px);align-self:stretch;height:auto}
+nav button{height:100%;position:relative;color:#bdbece;font-size:.96rem;font-weight:500}
+nav button:hover,nav .sel{color:white}
+nav .sel:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;border-radius:2px;background:var(--lila);box-shadow:0 -1px 12px #b097ff88}
+.pill{gap:9px;border:1px solid #ffffff3d;background:#ffffff06;padding:10px 17px;border-radius:32px;font-size:.9rem}
+.pill:hover,.close:hover,.answer:hover:not(:disabled){background:#ffffff12}
+.pill svg{width:20px}
+#musica[aria-pressed=true]{color:var(--lila);border-color:currentColor}
+#musica[aria-pressed=true] path{transform-origin:center;animation:pulse .72s alternate infinite}
+#musica[aria-pressed=true] path:nth-child(2){animation-delay:-.5s}
+@keyframes pulse{to{transform:scaleY(.34)}}
+main{position:relative;display:flex;align-items:center;flex:1;min-height:clamp(516px,64svh,850px);isolation:isolate}
+#info{position:relative;z-index:1;width:44%;padding:clamp(40px,6vh,76px) 0}
+.eyebrow{text-transform:uppercase;font-size:.79rem;line-height:1.5;letter-spacing:.21em;font-weight:600;gap:13px;color:var(--lila)}
+.eyebrow:before{content:"";height:1px;width:36px;background:currentColor}
+h1{font-size:clamp(74px,8.65vw,158px);letter-spacing:-.05em;line-height:1.04;font-weight:550;margin:.115em 0 .17em}
+.intro{color:#d0d1df;font-size:clamp(1.04rem,1.33vw,1.4rem);line-height:1.55;max-width:25em;text-wrap:pretty}
+dl{display:flex;margin:clamp(26px,4.2vh,50px) 0;gap:clamp(18px,2vw,38px)}
+dl div+div{border-left:1px solid var(--line);padding-left:clamp(18px,2vw,38px)}
+dt{color:#b6b7c9;font-size:.9rem;line-height:1.35}
+dd{font-size:clamp(1.08rem,1.5vw,1.6rem);font-weight:550;letter-spacing:-.02em;white-space:nowrap;margin-top:5px}
+.cta{background:var(--lila);color:#141024;justify-content:center;gap:11px;font-weight:600;padding:14px 24px;border-radius:40px;box-shadow:0 4px 32px #9674ff20}
+.cta svg{width:21px}
+.cta:hover{background:#dfd4ff;transform:translateY(-2px)}
+#escena{position:absolute;z-index:0;left:37%;right:-5%;height:100%;display:grid;place-items:center;touch-action:pan-y}
+#atlas{width:100%;height:100%;position:absolute;object-fit:contain}
+#mundos{display:grid;grid-template-columns:repeat(8,1fr);position:relative;border-top:1px solid var(--line);padding:clamp(19px,3.5vh,50px) 0 clamp(22px,4vh,60px)}
+.mundo{display:flex;align-items:center;flex-direction:column;gap:9px;isolation:isolate;font-size:.94rem;text-align:center;position:relative;color:#bcbecd;font-weight:500}
+.mundo .orb{position:relative;display:grid;place-items:center;height:clamp(62px,8vh,92px);aspect-ratio:1;border:1px solid transparent;border-radius:50%;transition:transform .3s,background .3s}
+.mundo canvas{width:125%;height:105%;position:absolute;object-fit:contain}
+.mundo:hover .orb{transform:translateY(-3px)}
+.mundo[aria-pressed=true] .orb{border-color:var(--lila);background:#b097ff11;box-shadow:0 0 24px #ab85ef22,inset 0 0 14px #ad8fff10}
+.mundo[aria-pressed=true]{color:var(--lila);font-weight:600}
+.mundo:hover{color:white}
+dialog{padding:0;color:white;background:linear-gradient(145deg,#1b1c31,#0d0e1c 70%);border:1px solid #ffffff26;border-radius:28px;max-height:89svh;width:min(600px,92vw);box-shadow:0 20px 100px #0008}
+dialog::backdrop{background:#02030cba;backdrop-filter:blur(12px)}
+#panel{padding:42px 36px 34px}
+.close{position:absolute;right:22px;top:22px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line)}
+.close svg{width:19px}
+h2{font-size:clamp(1.85rem,4vw,2.6rem);line-height:1.14;letter-spacing:-.045em;margin:16px 0 18px;font-weight:550}
+h3{font-size:1.2rem;line-height:1.35;font-weight:500}
+#panel p:not(.eyebrow){color:#d4d4e0;margin:14px 0 22px;line-height:1.6}
+#panel dl{justify-content:space-between;gap:8px;margin:25px 0}
+#panel dl div+div{border:0;padding:0}
+#panel .eyebrow{font-size:.74rem}
+#panel dd{font-size:1.13rem}
+.fila{gap:16px}
+.fila>*{flex:1;min-width:0}
+select,.answer{padding:12px 14px;border:1px solid #ffffff32;background:#1d1e32;border-radius:12px;min-height:46px}
+select{width:100%;appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,#d5c6ff 50%),linear-gradient(135deg,#d5c6ff 50%,transparent 50%);background-size:6px 6px;background-repeat:no-repeat;background-position:calc(100% - 20px) 52%,calc(100% - 14px) 52%}
+.escala{display:flex;align-items:center;justify-content:center;height:170px}
+.escala canvas{width:100%}
+figcaption{color:var(--pale);font-size:.93rem}
+figure{margin:0;text-align:center}
+#comparacion{margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
+#comparacion b{color:var(--lila)}
+#panel small{font-size:.85rem;color:#adb0c3}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+.answer{text-align:left}
+.answer:disabled{cursor:default;opacity:.72}
+.answer.correcta{color:#a5efd7;background:#1b453d;opacity:1;border-color:#68bca1}
+.answer.incorrecta{color:#ffc5c7;background:#492330;opacity:1;border-color:#e9899f}
+.barra{height:4px;border-radius:10px;background:#ffffff14;overflow:hidden;margin:30px 0 20px}
+.barra b{display:block;background:var(--lila);height:100%}
+#panel .cta{margin-top:20px}
+#panel .enlaces{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:15px;border-top:1px solid var(--line);padding-top:22px;margin-top:24px}
+#panel .enlaces .cta{margin:0}
+#panel .enlaces a{font-size:.9rem}
+[hidden]{display:none!important}
+@media(min-width:1900px){main{min-height:760px}}
+@media(max-width:1060px){
+ #app{padding:0 4%}#info{width:46%}.intro{font-size:1rem;max-width:94%}
+ dl{gap:14px}dl div+div{padding-left:14px}dt{font-size:.84rem}
+ .mundo{font-size:.9rem}.mundo .orb{height:60px}nav{gap:24px}.marca{font-size:1.16rem}
+ #escena{left:40%;right:-4%}
+}
+@media(max-width:790px){
+ #app{padding:0 5%}header{flex-wrap:wrap;min-height:0;padding-top:16px;row-gap:5px}
+ .marca{font-size:1.08rem;gap:7px}.marca svg{width:34px}.pill{font-size:.84rem;padding:7px 13px}
+ nav{order:3;height:49px;justify-content:center;width:100%;gap:clamp(20px,7.4vw,58px)}nav button{font-size:.94rem}
+ main{flex-direction:column;min-height:0;justify-content:center}#escena{position:relative;left:auto;right:auto;height:clamp(218px,33svh,395px);width:110%}
+ #info{padding:0 0 25px;width:100%;max-width:510px;text-align:center;margin-top:-1.5svh}
+ h1{font-size:clamp(3.75rem,13.5vw,5.1rem);margin:5px 0 12px}
+ .intro{max-width:100%;line-height:1.45;text-wrap:balance}dl{justify-content:center;gap:6vw;margin:21px 0 23px}dl div+div{padding-left:6vw}
+ .eyebrow{justify-content:center;font-size:.7rem}.eyebrow:after{content:"";width:36px;height:1px;background:currentColor}
+ #panel .eyebrow{justify-content:start}#panel .eyebrow:after{display:none}
+ .cta{margin:auto;font-size:.95rem;padding:12px 20px}#panel .cta{margin-left:0}#mundos{grid-template-columns:repeat(4,1fr);row-gap:16px;padding:18px 0 26px}
+ .mundo .orb{height:52px}.mundo{font-size:.82rem;gap:6px}#panel{padding:38px 24px 28px}
+ .close{right:13px;top:16px}#panel dl{flex-wrap:wrap;gap:15px}#panel dd{font-size:1rem}.escala{height:144px}
+}
+@media(max-width:420px){
+ dt{font-size:.8rem}dd{font-size:1rem}dl{gap:4vw}dl div+div{padding-left:4vw}
+ #panel{padding:36px 18px 24px}.fila{gap:9px}.answer,select{font-size:.93rem;padding-left:11px}
+ #panel .eyebrow{font-size:.65rem;gap:8px}.eyebrow:before{width:25px}
+ nav button{font-size:.89rem}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cielo" aria-hidden="true"></canvas>
+<div id="app">
+<header>
+<div class="marca"><svg viewBox="0 0 48 44" aria-hidden="true"><circle cx="23.5" cy="22" r="14.5"/><ellipse cx="23.5" cy="22" rx="24" ry="6.8" transform="rotate(-32 23.5 22)"/><path fill="currentColor" stroke="none" d="M37 1l1.6 4.3L43 7l-4.4 1.6L37 13l-1.6-4.4L31 7l4.4-1.7Z"/></svg>ÓRBITA</div>
+<nav aria-label="Navegación">
+<button id="explora" class="sel" aria-current="page">Planetas</button>
+<button id="compara" aria-haspopup="dialog">Comparar</button>
+<button id="prueba" aria-haspopup="dialog">Quiz espacial</button>
+</nav>
+<button class="pill" id="musica" aria-pressed="false" aria-label="Sonido ambiental">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4M12 2v20M22 10v4"/><path d="M7 6v12M17 6v12"/></svg>
+<span>Sonido</span></button>
+</header>
+<main>
+<div id="escena"><canvas id="atlas" role="img" aria-label="Ilustración de Saturno"></canvas></div>
+<section id="info" aria-live="polite" aria-atomic="true">
+<p class="eyebrow" id="clase"></p>
+<h1 id="nombre">Saturno</h1>
+<p class="intro" id="breve"></p>
+<dl>
+<div><dt>Diámetro</dt><dd id="diametro"></dd></div>
+<div><dt>Rotación</dt><dd id="giro"></dd></div>
+<div><dt>Año orbital</dt><dd id="anio"></dd></div>
+</dl>
+<button class="cta" id="ficha" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l15-6 3 7-15 6zM14 5l2.7 6.3M3 12l-2 1M11 14l-4 7M12 14l5 7M12 14v7"/></svg>Explorar planeta</button>
+</section>
+</main>
+<section id="mundos" aria-label="Elige un planeta"></section>
+</div>
+<dialog id="ventana" aria-labelledby="titulo">
+<button class="close" id="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<section id="panel"></section></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const PI=Math.PI,{sin,cos,sqrt,abs,exp,min,max,pow,floor}=Math;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const mundos=[
+['Mercurio','mercury',4879,'58,6 días','88 días',58,'El más pequeño de los ocho también es el más veloz. Completa una vuelta al Sol en apenas 88 días terrestres.',
+'En algunos cráteres cercanos a los polos nunca entra la luz del Sol. Aunque Mercurio está tan cerca de nuestra estrella, esas sombras podrían conservar hielo de agua.'],
+['Venus','venus',12104,'243 días','225 días',108,'Venus tarda más en girar sobre su eje que en dar una vuelta al Sol. Además, gira al revés que la mayoría de los planetas.',
+'En Venus verías salir el Sol por el oeste. Su atmósfera densa atrapa tanto calor que su superficie está más caliente que la de Mercurio.'],
+['Tierra','earth',12756,'23,9 h','365,25 días',150,'Los océanos cubren cerca del 71 % de la superficie de nuestro planeta. Bajo el agua se esconde la mayoría de sus volcanes.',
+'Cada año terrestre dura unas seis horas más que 365 días. Por eso, en la mayoría de los ciclos de cuatro años, añadimos un día al calendario en febrero.'],
+['Marte','mars',6792,'24,6 h','687 días',228,'Sobre el polvo rojo de Marte se levanta el monte Olimpo, el volcán más grande de todo el sistema solar.',
+'Un día solar en Marte recibe el nombre de sol. Dura unos 40 minutos más que el nuestro, pero un año marciano se extiende por casi dos años terrestres.'],
+['Júpiter','jupiter',142984,'9,9 h','11,9 años',778,'El gigante del sistema solar gira sobre su eje en menos de diez horas. Sus franjas son nubes que viajan a distintas velocidades.',
+'Las bandas claras se llaman zonas y las oscuras, cinturones. Sus nubes de agua y amoníaco flotan en una atmósfera formada sobre todo por hidrógeno y helio.'],
+['Saturno','saturn',120536,'10,7 h','29,4 años',1400,'Desde lejos, sus anillos parecen sólidos. De cerca, son miles de millones de fragmentos de hielo y roca en órbita.',
+'En el polo norte de Saturno, una corriente de aire dibuja un hexágono. Las sondas Voyager descubrieron este patrón de seis lados a principios de los años ochenta.'],
+['Urano','uranus',51118,'17,2 h','84 años',2900,'Urano gira casi acostado. La inclinación de su eje hace que parezca rodar mientras avanza alrededor del Sol.',
+'Urano tiene un diámetro mayor que Neptuno, aunque su masa es menor. También tiene anillos, mucho más tenues que los de Saturno.'],
+['Neptuno','neptune',49528,'16,1 h','165 años',4500,'En el planeta más lejano del Sol, los vientos superan la velocidad del sonido. La luz solar tarda unas cuatro horas en llegar.',
+'Tritón, su mayor luna, viaja en sentido contrario a la rotación de Neptuno. Ese movimiento sugiere que la gravedad del planeta pudo capturarla.']
+];
+const tipo=i=>i<4?'Planeta rocoso':i<6?'Gigante gaseoso':'Gigante helado';
+const cifra=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');
+let actual=5;
+// Ruido continuo para las nubes, los cráteres y la Vía Láctea.
+function azar(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
+const rnd=azar(7035);
+const tabla=Float32Array.from({length:65536},()=>rnd()-.5);
+function ruido(x,y){
+ const a=floor(x), b=floor(y), p=(a+b*256)&65535;
+ x-=a;y-=b;x=x*x*(3-2*x);y=y*y*(3-2*y);
+ return (tabla[p]*(1-x)+tabla[p+1&65535]*x)*(1-y)+(tabla[p+256&65535]*(1-x)+tabla[p+257&65535]*x)*y;
+}
+function nube(x,y,n=6){
+ let a=1,v=0;
+ for(let k=0;k<n;k++){v+=ruido(x,y)*a;let nx=x*1.72-y*1.12+8;y=x*1.12+y*1.72+7;x=nx;a*=.54}
+ return v;
+}
+function fondo(){
+ const c=$('cielo'),w=c.width=innerWidth,h=c.height=innerHeight,g=c.getContext('2d');
+ const m=document.createElement('canvas'),mw=m.width=min(900,w),mh=m.height=floor(mw*h/w),mg=m.getContext('2d');
+ const im=mg.createImageData(mw,mh),d=im.data;
+ for(let y=0,k=0;y<mh;y++)for(let x=0;x<mw;x++){
+  const u=x/mw,v=y/mh,a=u*4.5,b=y/mw*4.5;
+  let dust=nube(a*2,b*2),grain=nube(4*a,4*b,7);
+  const band=v-.87+u*.67+.19*dust;
+  let violet=exp(-band*band*36)*(.24+.48*dust+.24*grain)*(.1+u);
+  let haze=exp(-6*((u-.78)**2+(v-.42)**2))*(.84+dust*.42);
+  d[k++]=5+12*haze+violet*47;d[k++]=6+11*haze+violet*34;d[k++]=15+27*haze+violet*74;d[k++]=255;
+ }
+ mg.putImageData(im,0,0);g.drawImage(m,0,0,w,h);
+ const r=azar(379);
+ for(let k=0;k<w*h/325;k++){
+  const x=r()*w,y=r()*h,z=r()**6,u=.19+z*.85;
+  g.globalAlpha=(r()*.6+.18)*(x/w<.42?.65:1);g.fillStyle=r()>.25?'#f7f1ff':'#a9c8ff';
+  if(z>.94){
+    let glow=g.createRadialGradient(x,y,0,x,y,8);glow.addColorStop(0,'#f4efffff');glow.addColorStop(.18,'#c5cbff66');glow.addColorStop(1,'#b3aaff00');
+    g.fillStyle=glow;g.fillRect(x-8,y-8,16,16);g.fillStyle='#fff';
+    if(z>.993){g.fillRect(x-.45,y-5,.9,10);g.fillRect(x-4,y-.45,8,.9)}
+  }
+  g.beginPath();g.arc(x,y,u,0,PI*2);g.fill();
+ }
+ g.globalAlpha=1;
+}
+// Siluetas simplificadas para la representación artística de la Tierra.
+function continentes(){
+ const a=document.createElement('canvas');a.width=720;a.height=360;
+ const g=a.getContext('2d');g.scale(2,2);g.translate(180,90);g.scale(1,-1);
+ const trozos=[
+ [-17,15,-17,23,-10,30,-6,36,11,37,12,32,31,31,43,11,52,12,49,5,41,-3,40,-13,33,-26,27,-34,18,-35,11,-18,12,-6,9,4,0,5,-10,5],
+ [-9,36,-9,44,0,44,-6,49,4,52,9,55,11,54,13,58,6,58,17,70,29,71,41,67,43,69,66,73,75,70,98,78,136,71,178,66,160,60,162,53,141,50,127,36,120,31,111,20,105,10,98,17,94,22,87,22,78,7,69,22,58,27,54,25,57,19,43,12,34,29,31,33,36,39,28,41,24,37,20,41,14,45,17,41,14,39,8,45,-1,42,-4,36],
+ [-8,51,-6,59,0,58,2,51],[-24,64,-16,67,-13,63],[43,-25,44,-16,50,-12,49,-22],
+ [-82,8,-69,12,-60,9,-42,-1,-34,-6,-40,-22,-51,-32,-63,-49,-68,-55,-73,-51,-73,-30,-80,-5],
+ [-170,63,-162,70,-100,73,-80,71,-64,54,-53,46,-67,45,-77,32,-80,24,-86,29,-97,26,-92,19,-84,21,-81,9,-91,14,-108,21,-122,37,-130,51,-150,60],
+ [-72,76,-38,83,-16,78,-24,68,-42,60,-55,69],[112,-21,130,-12,141,-16,145,-11,154,-25,146,-39,130,-31,115,-35],
+ [-180,-72,-70,-68,20,-71,90,-65,179,-72,179,-90,-180,-90]
+ ];
+ for(const pts of trozos){g.beginPath();for(let k=0;k<pts.length;k+=2)g.lineTo(pts[k],pts[k+1]);g.closePath();g.fill()}
+ return g.getImageData(0,0,720,360).data;
+}
+let tierra;
+// Valores de color en las bandas de Saturno y Júpiter.
+const sat=[[0,254,224,168],[.12,249,210,153],[.18,227,178,124],[.235,241,199,143],[.28,234,193,143],[.32,215,163,113],[.355,197,149,110],[.374,232,197,151],[.415,225,184,139],[.51,204,157,114],[.56,184,136,102],[.58,222,189,155],[.64,201,166,135],[.7,199,160,126],[.72,182,143,116],[.78,183,170,153],[.85,129,137,145],[.91,114,129,139],[.98,89,112,119],[1.1,70,80,94]];
+const jov=[[0,230,209,175],[.09,246,223,182],[.15,184,125,88],[.25,158,82,54],[.285,223,180,133],[.34,241,216,185],[.38,165,90,61],[.43,200,135,98],[.46,225,202,174],[.6,204,176,142],[.65,146,94,67],[.78,178,156,137],[1.2,104,95,90]];
+function bandas(pal,t){
+ let k=1;while(k<pal.length-1&&t>pal[k][0])k++;
+ const a=pal[k-1],b=pal[k],q=min(1,(t-a[0])/(b[0]-a[0]));
+ return [a[1]+(b[1]-a[1])*q,a[2]+(b[2]-a[2])*q,a[3]+(b[3]-a[3])*q]
+}
+function relieve(i,r,mini){
+ const d=2*r, c=document.createElement('canvas');c.width=c.height=d;
+ const g=c.getContext('2d'),im=g.createImageData(d,d),a=im.data,rng=azar(i+213);
+ if(i===2&&!tierra)tierra=continentes();
+ const inclinacion=[.08,.2,.25,.22,.09,.30,.05,.08][i], ct=cos(inclinacion),st=sin(inclinacion);
+ for(let v=0;v<d;v++)for(let u=0;u<d;u++){
+  const x=(u+.5)/r-1,y=(v+.5)/r-1,rr=x*x+y*y;
+  if(rr>=1)continue;
+  const z=sqrt(1-rr),lat=(y*ct-z*st),lon=Math.atan2(x,z*ct+y*st);
+  const dot=-x*.67-y*.48+z*.56;
+  let luz=.06+.94*pow(max(0,dot),.57)+.065*(1-z),red,green,blue;
+  const n=ruido(x*12+lat*4,y*15),granito=(rng()-.5)*6;
+  if(i===5||i===4){
+   const j=i===4;
+   let t=lat+ruido(lon*2,lat*50)*.0035+n*.002;
+   let storm=1;
+   if(j){
+    storm=sqrt(((lon+.32)/.27)**2+((lat-.36)/.105)**2);
+    t+=nube(lon*5,lat*15,4)*.04+exp(-storm*storm*.54)*.13*sin(storm*5);
+   }
+   const absLat=abs(t);
+   const s=(ruido(t*74,12)*16+ruido(t*190,6)*10+ruido(t*462,30)*8+ruido(lon*7,t*93)*7)*(j?2.2:1);
+   [red,green,blue]=bandas(j?jov:sat,absLat);
+   if(j&&storm<1){red=212+storm*22;green=108+storm*38;blue=70+storm*38}
+   red+=s;green+=s;blue+=s;
+   if(!j&&lat>=0){
+    const L=-.48*ct-.56*st;
+    const shadow=sqrt((x+.67*lat/L)**2+(y*st+z*ct-(.56*ct-.48*st)*lat/L)**2);
+    if(shadow>1.21&&shadow<2.27)luz*=shadow<1.51?.76:shadow>1.93&&shadow<2?.9:.49;
+   }
+  }else if(i===6||i===7){
+   const k=ruido(lat*19,6)+ruido(lat*90,6)*.35+n*.18;
+   const w=abs(lat+.08)*26+k*17;
+   const s=i===7?max(0,nube(lon*3,lat*60,4)-.5)*146:0;
+   [red,green,blue]=i===6?[126+w,213+w,219+w]:[54+w+s,105+w+s,227+w+s];
+  }else{
+   let h=nube(lon*3.2+7,lat*6.5)+nube(x*56,y*54,4)*.17;
+   if(i===2){
+    const X=360+(lon*57.3+19+h*5)*2,Y=180+(Math.asin(lat)*57.3+h*4)*2;
+    const land=tierra[4*(floor(max(0,Y))*720+floor(X))+3]>0;
+    let p=abs(lat),sand=exp(-((p-.36)**2)*65)*(.7+h*.63),cloud=max(0,min(1,nube(lon*7+lat*4,lat*20+h*2)*1.7-.07));
+    [red,green,blue]=land?[49+sand*148+h*32,103+sand*72+h*41,65+sand*48+h*18]:[11,60+h*45,128+h*51];
+    if(p>.95+h*.04)cloud=.98;
+    red+=(255-red)*cloud;green+=(255-green)*cloud;blue+=(255-blue)*cloud;
+   }
+   if(i===1){
+    let k=nube(lon*3,lat*19+h*2.3)*49+h*52;
+    red=238+k*.43;green=177+k;blue=99+k*1.24;
+   }
+   if(i===0||i===3){
+    const p=h*74+nube(x*102,y*102,4)*26;
+    if(i===0){red=163+p;green=153+p;blue=149+p}
+    else{
+     red=205+p;green=100+p*.83;blue=66+p*.5;
+     if(abs(lat)>.947+h*.05){red=243;green=216;blue=202}
+    }
+   }
+  }
+  const rim=pow(1-z,3.3)*(.18+max(0,dot)*.92)*(i===2?1.65:.62);
+  const m=(v*d+u)*4;
+  if(mini)luz=.18+luz*.95;
+  a[m]=(red+granito)*luz+rim*79+3;
+  a[m+1]=(green+granito)*luz+rim*135+4;
+  a[m+2]=(blue+granito)*luz+rim*193+10;
+  a[m+3]=255*min(1,(1-rr)*r);
+ }
+ g.putImageData(im,0,0);
+ if(i===0||i===3){
+  g.globalCompositeOperation='source-atop';
+  for(let q=0;q<(i===0?700:100);q++){
+    const x=rng()*d,y=rng()*d,s=r*(.003+.059*rng()**6);
+    g.fillStyle='#180d0b36';g.beginPath();g.arc(x,y,s,0,2*PI);g.fill();
+    g.lineWidth=max(.3,s*.16);g.strokeStyle='#ffefda4a';g.beginPath();g.arc(x,y,s,0,1.75);g.stroke();
+  }
+ }
+ return c;
+}
+// Las bandas tienen diferentes tonos, densidades y separaciones.
+function anillos(g,frente,r){
+ const inicio=frente?0:PI,ancho=1/max(215,r*1.7);
+ g.lineWidth=ancho*1.19;
+ for(let s=1.19;s<2.30;s+=ancho){
+   const t=ruido(s*125,3)*.12+ruido(s*323,5)*.15+ruido(s*53,8)*.17+ruido(s*17,7)*.14;
+   let k=s<1.51?.30+(.08*(s-1.19)):s<1.65?.69:s<1.93?.92:s<2.005?.09:s<2.205?.68:s<2.226?.17:s<2.26?.56:.04;
+   k=max(.01,min(.99,k+t));
+   const luz=frente?1:.93;
+   const color=[(139+111*k)*luz,(128+95*k)*luz,(120+61*k)*luz].map(Math.round);
+   g.strokeStyle='rgba('+color+','+k+')';
+   g.beginPath();g.ellipse(0,0,s,s*.296,0,inicio,inicio+PI);g.stroke();
+ }
+ if(!frente){
+   g.save();g.beginPath();g.moveTo(-2.4,0);g.lineTo(2.4,0);g.lineTo(2.4,-1);g.lineTo(-2.4,-1);g.closePath();g.clip();
+   g.globalCompositeOperation='source-atop';
+   const s=g.createLinearGradient(.7,.12,.97,-.31);
+   s.addColorStop(0,'#03031000');s.addColorStop(.18,'#03031000');s.addColorStop(.32,'#03031077');s.addColorStop(.54,'#040418b5');s.addColorStop(.85,'#03030e99');s.addColorStop(.96,'#03030e00');
+   g.fillStyle=s;g.fillRect(.59,-1,2,1);g.restore();
+ }
+}
+const cache=new Map();
+function dibujo(i,mini=false,sinAnillos=false){
+ const llave=i+'-'+mini+'-'+sinAnillos;
+ if(cache.has(llave))return cache.get(llave);
+ const saturno=i===5&&!sinAnillos,r=mini?74:(innerWidth<700?210:saturno?312:320);
+ const c=document.createElement('canvas');c.width=2*r*(saturno?2.3:1.11);c.height=2*r*(saturno?1.25:1.11);
+ const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.scale(r,r);
+ g.rotate([.11,-.27,-.22,.23,-.16,-.335,-.72,.27][i]);
+ if(saturno)anillos(g,false,r);
+ const h=i===5?.921:i===4?.95:1;
+ g.drawImage(relieve(i,r,mini),-1,-h,2,h*2);
+ if(saturno)anillos(g,true,r);
+ cache.set(llave,c);return c;
+}
+function pintar(c,i,mini=false,comparar=false){
+ const a=dibujo(i,mini,comparar);
+ c.width=a.width;c.height=a.height;
+ c.getContext('2d').drawImage(a,0,0);
+}
+// El selector, la ficha y el comparador comparten los mismos datos.
+const atlas=$('atlas'), panel=$('panel'), modal=$('ventana');
+const botones=mundos.map((m,i)=>{
+ const b=document.createElement('button');
+ b.className='mundo';
+ b.innerHTML='<span class="orb"><canvas aria-hidden="true"></canvas></span>'+m[0];
+ const c=b.querySelector('canvas');pintar(c,i,true);
+ if(i!==5)c.style.width=[56,73,77,66,86,110,79,80][i]+'%';
+ b.onclick=()=>mostrar(i);$('mundos').append(b);
+ return b;
+});
+function mostrar(i,transicion=true){
+ actual=(i+8)%8;
+ const [nombre,slug,diam,giro,anio,dist,breve]=mundos[actual];
+ $('nombre').textContent=nombre;
+ $('clase').textContent=tipo(actual);
+ $('breve').textContent=breve;
+ $('diametro').textContent=cifra(diam)+' km';
+ $('giro').textContent=giro;
+ $('anio').textContent=anio;
+ atlas.setAttribute('aria-label','Ilustración de '+nombre);
+ pintar(atlas,actual);
+ atlas.style.maxHeight=actual===5?'100%':'88%';
+ botones.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===actual)));
+ if(!reduce.matches&&transicion){
+   atlas.animate([{opacity:0,transform:'translateX(15px) scale(.96)'},{opacity:1,transform:'none'}],{duration:440,easing:'ease-out'});
+   $('info').animate([{opacity:.15,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:340});
+ }
+}
+function abrir(etiqueta,titulo,cuerpo){
+ panel.innerHTML='<p class="eyebrow">'+etiqueta+'</p><h2 tabindex="-1" id="titulo">'+titulo+'</h2>'+cuerpo;
+ if(!modal.open)modal.showModal();
+ $('titulo').focus({preventScroll:true});modal.scrollTop=0;
+}
+function ficha(){
+ const [nombre,slug,diam,giro,anio,dist,breve,curioso]=mundos[actual];
+ const viaje=Math.round(dist*1e6/299792/60);
+ const minutos=viaje>=60?floor(viaje/60)+' h '+(viaje%60?viaje%60+' min':''):viaje+' min';
+ abrir(tipo(actual),nombre,'<p>'+curioso+'</p><dl><div><dt>Posición desde el Sol</dt><dd>'+(actual+1)+' de 8</dd></div>'+
+ '<div><dt>Gravedad</dt><dd>'+['3,7','8,9','9,8','3,7','23,1','9,0','8,7','11,0'][actual]+' m/s²</dd></div><div><dt>Diámetro</dt><dd>'+cifra(diam)+' km</dd></div></dl>'+
+ '<h3>El viaje de la luz</h3><p>La luz tarda aproximadamente '+minutos+' en recorrer los '+cifra(dist)+' millones de kilómetros que separan, en promedio, a '+(actual===2?'la ':'')+nombre+' del Sol.</p>'+
+ '<small>Ilustración artística. Las distancias son aproximadas y los tiempos se expresan en unidades terrestres.</small>'+
+ '<div class="enlaces"><a href="https://science.nasa.gov/'+slug+'/facts/" target="_blank" rel="noopener noreferrer">Ficha de la NASA</a><button class="cta" id="desdeFicha">Comparar tamaños</button></div>');
+ $('desdeFicha').onclick=comparar;
+}
+function comparar(){
+ const opts=mundos.map((m,i)=>'<option value="'+i+'">'+m[0]+'</option>').join('');
+ const lado=id=>'<figure><select aria-label="Planeta '+id+'" id="elige'+id+'">'+opts+'</select><div class="escala"><canvas id="escala'+id+'" aria-hidden="true"></canvas></div><figcaption id="dato'+id+'"></figcaption></figure>';
+ abrir('Comparador','Planetas a escala','<div class="fila">'+lado(1)+lado(2)+'</div><p id="comparacion" aria-live="polite"></p><small>Diámetros ecuatoriales a la misma escala, sin anillos. <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" target="_blank" rel="noopener noreferrer">Datos de la NASA</a></small>');
+ const a=$('elige1'),b=$('elige2');a.value=actual;b.value=actual===2?3:2;
+ function cambio(){
+   const ids=[+a.value,+b.value],d=ids.map(i=>mundos[i][2]),grande=max(...d);
+   ids.forEach((i,k)=>{
+     const c=$('escala'+(k+1));pintar(c,i,true,true);
+     c.style.width='min('+d[k]*100/grande+'%,'+d[k]*165/grande+'px)';
+     $('dato'+(k+1)).textContent=cifra(d[k])+' km';
+   });
+   const ma=d[0]>d[1]?ids[0]:ids[1],me=d[0]>d[1]?ids[1]:ids[0];
+   function nom(i){return (i===2?'la ':'')+mundos[i][0]}
+   $('comparacion').innerHTML=ma===me?'Elegiste el mismo planeta dos veces. Prueba con otro para comparar su tamaño.':
+   'El diámetro de '+nom(ma)+' equivale a <b>'+(grande/min(...d)).toFixed(2).replace('.',',')+' veces</b> el de '+nom(me)+'.';
+ }
+ a.onchange=b.onchange=cambio;cambio();
+}
+const preguntas=[
+ ['¿En qué planeta está el monte Olimpo?',[2,1,3,0],3,'Marte alberga el volcán más grande del sistema solar.'],
+ ['¿Cuál tarda menos en dar una vuelta al Sol?',[0,6,5,2],0,'Mercurio completa su órbita en 88 días terrestres.'],
+ ['¿Qué planeta tiene una corriente de aire con forma de hexágono?',[6,2,4,5],5,'El hexágono se encuentra en el polo norte de Saturno.'],
+ ['¿Cuál gira sobre su eje en menos de diez horas?',[1,4,2,7],4,'Júpiter tarda unas 9,9 horas en completar una rotación.'],
+ ['¿Cuál gira casi acostado?',[5,3,6,0],6,'El eje de Urano está tan inclinado que parece avanzar rodando.'],
+ ['¿Qué planeta está más lejos del Sol?',[5,7,4,6],7,'Neptuno ocupa la octava posición desde el Sol.'],
+ ['¿Dónde dura una rotación más que un año del propio planeta?',[0,1,2,5],1,'Venus gira en 243 días y completa su órbita en unos 225.'],
+ ['¿Qué planeta tiene cerca del 71 % de su superficie cubierta por océanos?',[2,6,3,1],2,'Los océanos cubren más de dos tercios de la Tierra.']
+];
+function quiz(){
+ const orden=preguntas.slice();
+ for(let k=orden.length-1;k>0;k--){const n=floor(Math.random()*(k+1));[orden[k],orden[n]]=[orden[n],orden[k]]}
+ let pos=0,aciertos=0;
+ function pregunta(){
+   if(pos===5){
+     abrir('Quiz espacial',aciertos+' de 5 aciertos','<p>'+(aciertos===5?'¡Puntaje perfecto! Reconociste todos los planetas de esta ronda.':'Vuelve a explorar los planetas o prueba con una nueva ronda.')+'</p><div class="enlaces"><button class="pill" id="volver">Ver planetas</button><button class="cta" id="repetir">Jugar otra vez</button></div>');
+     $('volver').onclick=()=>modal.close();$('repetir').onclick=quiz;return;
+   }
+   const [q,opciones,buena,razon]=orden[pos];
+   abrir('Pregunta '+(pos+1)+' de 5','Quiz espacial','<div class="barra"><b style="width:'+20*(pos+1)+'%"></b></div><h3>'+q+'</h3><div class="answers">'+
+   opciones.map(i=>'<button class="answer" data-num="'+i+'">'+mundos[i][0]+'</button>').join('')+'</div><p id="resultado" role="status"></p><button class="cta" id="next" hidden>'+(pos===4?'Ver resultado':'Siguiente pregunta')+'</button>');
+   const opcionesUI=panel.querySelectorAll('.answer');
+   opcionesUI.forEach(bt=>bt.onclick=()=>{
+     const ok=+bt.dataset.num===buena;
+     if(ok)aciertos++;else bt.classList.add('incorrecta');
+     opcionesUI.forEach(b=>{b.disabled=true;if(+b.dataset.num===buena)b.classList.add('correcta')});
+     $('resultado').textContent=(ok?'¡Correcto! ':'Respuesta correcta · '+mundos[buena][0]+'. ')+razon;
+     $('next').hidden=false;$('next').focus();
+   });
+   $('next').onclick=()=>{pos++;pregunta()};
+ }
+ pregunta();
+}
+$('cerrar').onclick=()=>modal.close();
+modal.onclick=e=>{if(e.target===modal)modal.close()};
+$('ficha').onclick=ficha;$('compara').onclick=comparar;$('prueba').onclick=quiz;
+$('explora').onclick=()=>$('mundos').scrollIntoView({behavior:reduce.matches?'instant':'smooth',block:'nearest'});
+document.addEventListener('keydown',e=>{
+ if(modal.open||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();mostrar(actual+(e.key==='ArrowLeft'?-1:1));
+  if(botones.includes(document.activeElement))botones[actual].focus();
+ }
+});
+let gesto;
+$('escena').onpointerdown=e=>{gesto=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)};
+$('escena').onpointerup=e=>{if(gesto!=null&&abs(e.clientX-gesto)>38)mostrar(actual+(e.clientX<gesto?1:-1));gesto=null};
+$('escena').onpointercancel=()=>gesto=null;
+let audio;
+$('musica').onclick=async function(){
+ if(audio){
+   const {ctx,vol}=audio;
+   vol.gain.cancelScheduledValues(ctx.currentTime);vol.gain.setTargetAtTime(0,ctx.currentTime,.14);
+   setTimeout(()=>ctx.close(),900);audio=null;
+   this.setAttribute('aria-pressed','false');this.querySelector('span').textContent='Sonido';return;
+ }
+ const ctx=new AudioContext(),vol=ctx.createGain();
+ audio={ctx,vol};vol.connect(ctx.destination);vol.gain.value=0;
+ [110,164.81,220.3,277.18,329.63,493.88].forEach((hz,k)=>{
+   const osc=ctx.createOscillator(),nivel=ctx.createGain(),pulso=ctx.createOscillator(),prof=ctx.createGain();
+   osc.frequency.value=hz;nivel.gain.value=.18/(k+1);pulso.frequency.value=.04+.021*k;prof.gain.value=.14/(k+1);
+   pulso.connect(prof).connect(nivel.gain);osc.connect(nivel).connect(vol);osc.start();pulso.start();
+ });
+ vol.gain.linearRampToValueAtTime(.33,ctx.currentTime+1.25);
+ this.setAttribute('aria-pressed','true');this.querySelector('span').textContent='Silenciar';
+ await ctx.resume();
+};
+let espera;
+addEventListener('resize',()=>{clearTimeout(espera);espera=setTimeout(fondo,200)});
+fondo();mostrar(5,false);
+</script>
+</body>
+</html>
